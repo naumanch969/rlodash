@@ -1,0 +1,6 @@
+[workspace]
+members = [
+    "crates/lodash-core",
+    "crates/lodash-napi",
+]
+resolver = "2"

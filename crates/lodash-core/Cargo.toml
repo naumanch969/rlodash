@@ -1,0 +1,12 @@
+[package]
+name = "lodash-core"
+version = "4.18.1"
+edition = "2021"
+license = "MIT"
+description = "Pure Rust port of lodash utility library"
+
+[lib]
+name = "lodash_core"
+crate-type = ["rlib"]
+
+[dependencies]

@@ -1,0 +1,14 @@
+[package]
+name = "lodash-napi"
+version = "4.18.1"
+edition = "2021"
+license = "MIT"
+description = "Rust-powered lodash with NAPI-RS bindings"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+lodash-core = { path = "../lodash-core" }
+napi = { version = "2.12.3", features = ["anyhow"] }
+napi-derive = { version = "2.12.3" }

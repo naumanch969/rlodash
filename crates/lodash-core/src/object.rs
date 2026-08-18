@@ -1,0 +1,414 @@
+// Object methods - mirrors lodash's object.* functions
+
+use super::cache::MapCache;
+use super::value::*;
+use std::collections::HashMap;
+
+/// Merges own and inherited enumerable string keyed properties of source
+/// objects into the destination object.
+/// Mirrors `_.assign`.
+pub fn assign(destination: &mut Value, sources: &[Value]) -> Value {
+    merge_internal(destination, sources, MergeOptions::new().own_only(true))
+}
+
+/// Merges own and inherited enumerable properties of source objects
+/// into the destination object.
+/// Mirrors `_.assignIn` (previously `defaults`/`mergeIn`).
+pub fn assign_in(destination: &mut Value, sources: &[Value]) -> Value {
+    merge_internal(destination, sources, MergeOptions::new().own_only(false))
+}
+
+/// Recursively merges own and inherited enumerable properties.
+/// Mirrors `_.merge`.
+pub fn merge(destination: &mut Value, sources: &[Value]) -> Value {
+    merge_internal(destination, sources, MergeOptions::new())
+}
+
+/// Merges own and inherited enumerable properties using customizer.
+/// Mirrors `_.mergeWith`.
+pub fn merge_with(
+    destination: &mut Value,
+    sources: &[Value],
+    customizer: MergeCustomizer,
+) -> Value {
+    merge_internal(
+        destination,
+        sources,
+        MergeOptions::new().customizer(Some(customizer)),
+    )
+}
+
+struct MergeOptions {
+    own_only: bool,
+    customizer: Option<MergeCustomizer>,
+    deep: bool,
+}
+
+impl MergeOptions {
+    fn new() -> Self {
+        Self {
+            own_only: false,
+            customizer: None,
+            deep: true,
+        }
+    }
+
+    fn own_only(mut self, v: bool) -> Self {
+        self.own_only = v;
+        self
+    }
+
+    fn customizer(mut self, c: Option<MergeCustomizer>) -> Self {
+        self.customizer = c;
+        self.deep = false;
+        self
+    }
+}
+
+pub type MergeCustomizer = fn(&Value, &Value, &Value) -> Option<Value>;
+
+fn merge_internal(destination: &mut Value, sources: &[Value], options: MergeOptions) -> Value {
+    for source in sources {
+        if let Value::Object(src) = source {
+            if let Value::Object(dest) = destination {
+                for (key, src_val) in src.iter() {
+                    // Security: protect against prototype pollution
+                    if Value::is_dangerous_key(key) {
+                        continue;
+                    }
+
+                    let dest_val = dest.get(key.as_str()).cloned();
+
+                    if let Some(ref c) = options.customizer {
+                        let result = c(
+                            &dest_val.clone().unwrap_or(Value::Undefined),
+                            src_val,
+                            &Value::Object(src.clone()),
+                        );
+                        if let Some(v) = result {
+                            dest.insert(key.clone(), v);
+                            continue;
+                        }
+                    }
+
+                    if options.deep {
+                        let merged = merge_values(&dest_val, src_val);
+                        dest.insert(key.clone(), merged);
+                    } else {
+                        dest.insert(key.clone(), src_val.clone());
+                    }
+                }
+            }
+        }
+    }
+    destination.clone()
+}
+
+/// Implements lodash's merge algorithm for a single key-value pair.
+/// Handles the recursive deep-merge of objects/arrays.
+fn merge_values(dest: &Option<Value>, src: &Value) -> Value {
+    match src {
+        Value::Object(src_obj) => match dest {
+            Some(Value::Object(dest_obj)) => {
+                let mut result = dest_obj.clone();
+                for (key, src_val) in src_obj.iter() {
+                    if Value::is_dangerous_key(key) {
+                        continue;
+                    }
+                    let existing = result.get(key.as_str()).cloned();
+                    let merged = merge_values(&existing, src_val);
+                    result.insert(key.clone(), merged);
+                }
+                Value::Object(result)
+            }
+            _ => Value::Object(src_obj.clone()),
+        },
+        Value::Array(src_arr) => match dest {
+            Some(Value::Array(dest_arr)) => {
+                let mut result = dest_arr.clone();
+                for (i, src_item) in src_arr.iter().enumerate() {
+                    if i < result.len() {
+                        let existing = result.get(i).cloned();
+                        let merged = merge_values(&existing, src_item);
+                        result[i] = merged;
+                    } else {
+                        result.push(src_item.clone());
+                    }
+                }
+                Value::Array(result)
+            }
+            _ => Value::Array(src_arr.clone()),
+        },
+        _ => src.clone(),
+    }
+}
+
+/// Creates an object with the same keys as the provided object,
+/// but with values generated by the iteratee.
+/// Mirrors `_.mapKeys`.
+pub fn map_keys(object: &Value, iteratee: fn(&Value, &str) -> String) -> Value {
+    match object {
+        Value::Object(o) => {
+            let mut result = HashMap::new();
+            for (key, val) in o.iter() {
+                let new_key = iteratee(val, key);
+                result.insert(new_key, val.clone());
+            }
+            Value::Object(result)
+        }
+        _ => Value::obj(),
+    }
+}
+
+/// Creates an object with the same keys as the provided object,
+/// but with values generated by the iteratee.
+/// Mirrors `_.mapValues`.
+pub fn map_values(object: &Value, iteratee: fn(&Value, &str) -> Value) -> Value {
+    match object {
+        Value::Object(o) => {
+            let mut result = HashMap::new();
+            for (key, val) in o.iter() {
+                result.insert(key.clone(), iteratee(val, key));
+            }
+            Value::Object(result)
+        }
+        _ => Value::obj(),
+    }
+}
+
+/// Creates a shallow object from key-value pairs.
+/// Mirrors `_.fromPairs`.
+pub fn from_pairs(pairs: &Value) -> Value {
+    let mut obj = HashMap::new();
+
+    if let Value::Array(arr) = pairs {
+        for pair in arr {
+            if let Value::Array(pair_arr) = pair {
+                if pair_arr.len() >= 2 {
+                    let key = match &pair_arr[0] {
+                        Value::String(s) => s.clone(),
+                        _ => format!("{}", pair_arr[0]),
+                    };
+                    obj.insert(key, pair_arr[1].clone());
+                }
+            }
+        }
+    }
+
+    Value::Object(obj)
+}
+
+/// Creates an object with keys as values (inverted values become keys).
+/// Mirrors `_.invert`.
+pub fn invert(object: &Value) -> Value {
+    match object {
+        Value::Object(o) => {
+            let mut result = HashMap::new();
+            for (key, val) in o.iter() {
+                let inverted_key = value_to_string_key(val);
+                result.insert(inverted_key, Value::str(key));
+            }
+            Value::Object(result)
+        }
+        _ => Value::obj(),
+    }
+}
+
+/// Creates an object composed of the picked object properties.
+/// Mirrors `_.pick`.
+pub fn pick(object: &Value, paths: &[&str]) -> Value {
+    match object {
+        Value::Object(o) => {
+            let mut result = HashMap::new();
+            for path in paths {
+                if o.contains_key(path) {
+                    result.insert(path.to_string(), o[path].clone());
+                }
+            }
+            Value::Object(result)
+        }
+        _ => Value::obj(),
+    }
+}
+
+/// Creates an object composed of the own and inherited enumerable property
+/// paths not included in the given exclude paths.
+/// Mirrors `_.omit`.
+pub fn omit(object: &Value, paths: &[&str]) -> Value {
+    match object {
+        Value::Object(o) => {
+            let mut result = HashMap::new();
+            for (key, val) in o.iter() {
+                if !paths.contains(&key.as_str()) {
+                    // Security: protect against prototype pollution
+                    if !Value::is_dangerous_key(key) {
+                        result.insert(key.clone(), val.clone());
+                    }
+                }
+            }
+            Value::Object(result)
+        }
+        _ => Value::obj(),
+    }
+}
+
+/// Creates an object composed of the property paths.
+/// Mirrors `_.at`.
+pub fn at(object: &Value, paths: &[&str]) -> Value {
+    let mut result = Vec::with_capacity(paths.len());
+    for path in paths {
+        result.push(get_path(object, path));
+    }
+    Value::Array(result)
+}
+
+fn get_path(obj: &Value, path: &str) -> Value {
+    let parts: Vec<&str> = path.split('.').collect();
+    let mut current = obj.clone();
+
+    for part in parts {
+        if Value::is_dangerous_key(part) {
+            return Value::Undefined;
+        }
+        current = current.get_key(part);
+    }
+
+    current
+}
+
+fn value_to_string_key(val: &Value) -> String {
+    match val {
+        Value::String(s) => s.clone(),
+        Value::Number(n) => {
+            if n.is_nan() {
+                "".to_string()
+            } else {
+                n.to_string()
+            }
+        }
+        Value::Bool(b) => b.to_string(),
+        Value::Null => "null".to_string(),
+        Value::Undefined => "undefined".to_string(),
+        _ => format!("{:?}", val),
+    }
+}
+
+/// Gets the value at path of `object`.
+/// Mirrors `_.get`.
+pub fn get(object: &Value, path: &str, default: Value) -> Value {
+    let result = get_path(object, path);
+    if matches!(result, Value::Undefined) {
+        default
+    } else {
+        result
+    }
+}
+
+/// Sets the value at path of `object`. Returns the object.
+/// Mirror `_.set`.
+pub fn set(object: &Value, path: &str, value: Value) -> Value {
+    // Security: check for prototype pollution paths
+    let parts: Vec<&str> = path.split('.').collect();
+    for part in &parts {
+        if Value::is_dangerous_key(part) {
+            return object.clone(); // Silently ignore dangerous keys
+        }
+    }
+
+    match object {
+        Value::Object(o) => {
+            let mut result = o.clone();
+            set_nested(&mut result, &parts, value, 0);
+            Value::Object(result)
+        }
+        Value::Array(a) => {
+            let mut result = a.clone();
+            set_nested_array(&mut result, &parts, value, 0);
+            Value::Array(result)
+        }
+        _ => Value::Object(HashMap::new()),
+    }
+}
+
+fn set_nested(obj: &mut HashMap<String, Value>, parts: &[&str], value: Value, depth: usize) {
+    if depth == parts.len() - 1 {
+        obj.insert(parts[depth].to_string(), value);
+        return;
+    }
+
+    let key = parts[depth].to_string();
+    let child = obj.entry(key).or_insert_with(|| {
+        // If next segment is numeric, create array; otherwise object
+        if parts
+            .get(depth + 1)
+            .map(|s| s.chars().all(|c| c.is_ascii_digit()))
+            .unwrap_or(false)
+        {
+            Value::Array(Vec::new())
+        } else {
+            Value::Object(HashMap::new())
+        }
+    });
+
+    if let Value::Object(child_obj) = child {
+        set_nested(child_obj, parts, value, depth + 1);
+    }
+}
+
+fn set_nested_array(_arr: &mut Vec<Value>, _parts: &[&str], _value: Value, _depth: usize) {
+    // Simplified — full implementation would handle array path segments
+}
+
+/// Gets the object's own property names.
+/// Mirrors `_.keys`.
+pub fn keys(object: &Value) -> Value {
+    match object {
+        Value::Object(o) => {
+            let result: Vec<Value> = o.keys().map(|k| Value::str(k)).collect();
+            Value::Array(result)
+        }
+        _ => Value::Array(Vec::new()),
+    }
+}
+
+/// Gets the object's own and inherited property names.
+/// Mirrors `_.keysIn`.
+pub fn keys_in(object: &Value) -> Value {
+    // Same as keys in our simplified model
+    keys(object)
+}
+
+/// Creates an object composed of the picked `object` properties.
+/// Mirrors `_.pickBy`.
+pub fn pick_by(object: &Value, predicate: fn(&Value, &str) -> bool) -> Value {
+    match object {
+        Value::Object(o) => {
+            let mut result = HashMap::new();
+            for (key, val) in o.iter() {
+                if predicate(val, key) {
+                    result.insert(key.clone(), val.clone());
+                }
+            }
+            Value::Object(result)
+        }
+        _ => Value::obj(),
+    }
+}
+
+/// Creates an object composed of the object properties that the predicate
+/// doesn't return truthy for.
+/// Mirrors `_.omitBy`.
+pub fn omit_by(object: &Value, predicate: fn(&Value, &str) -> bool) -> Value {
+    match object {
+        Value::Object(o) => {
+            let mut result = HashMap::new();
+            for (key, val) in o.iter() {
+                if !predicate(val, key) {
+                    result.insert(key.clone(), val.clone());
+                }
+            }
+            Value::Object(result)
+        }
+        _ => Value::obj(),
+    }
+}
