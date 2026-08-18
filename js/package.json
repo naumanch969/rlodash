@@ -1,0 +1,26 @@
+{
+  "name": "rlodash",
+  "version": "4.18.1",
+  "description": "Rust-powered lodash with NAPI-RS bindings",
+  "main": "index.js",
+  "bin": {
+    "rlodash": "cli.js"
+  },
+  "scripts": {
+    "build": "cd .. && cargo build --release",
+    "test": "cd .. && cargo test",
+    "bench": "cd .. && cargo run --bin bench --release",
+    "prepublishOnly": "cd .. && npm run build"
+  },
+  "keywords": ["lodash", "rust", "napi", "performance", "utility"],
+  "repository": {
+    "type": "git",
+    "url": "git@personal.github.com:naumanch969/rlodash.git"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "napi": "^2.12.3",
+    "napi-cli": "^7.12.3"
+  },
+  "author": "Nauman Chaudhry <naumanchaudhry@gmail.com>"
+}

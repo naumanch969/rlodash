@@ -1,6 +1,5 @@
 // Object methods - mirrors lodash's object.* functions
 
-use super::cache::MapCache;
 use super::value::*;
 use std::collections::HashMap;
 
@@ -221,8 +220,8 @@ pub fn pick(object: &Value, paths: &[&str]) -> Value {
         Value::Object(o) => {
             let mut result = HashMap::new();
             for path in paths {
-                if o.contains_key(path) {
-                    result.insert(path.to_string(), o[path].clone());
+                if o.contains_key(*path) {
+                    result.insert((*path).to_string(), o[*path].clone());
                 }
             }
             Value::Object(result)
