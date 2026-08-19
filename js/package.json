@@ -1,6 +1,6 @@
 {
-  "name": "rlodash",
-  "version": "4.18.1",
+  "name": "naumanch-rlodash",
+  "version": "1.0.0",
   "description": "Rust-powered lodash with NAPI-RS bindings - a drop-in replacement for lodash",
   "main": "index.js",
   "types": "index.d.ts",
