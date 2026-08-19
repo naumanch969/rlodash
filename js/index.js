@@ -51,10 +51,10 @@ r.sortBy = (arr) => _native && _native.sortByFn ? parse(_native.sortByFn(stringi
 
 // Multi-array operations
 r.difference = (arr, vals) => _native && _native.differenceFn ? parse(_native.differenceFn(stringify(arr), stringify(vals))) : arr.filter(x => !vals.includes(x));
-r.union = (arr, ...arrays) => _native && _native.unionFn ? parse(_native.unionFn(stringify(arr), stringify([arr, ...arrays]))) : [...new Set([arr, ...arrays].flat())];
+r.union = (arr, ...arrays) => _native && _native.unionFn ? parse(_native.unionFn(stringify(arr), stringify(arrays))) : [...new Set([arr, ...arrays].flat())];
 r.without = (arr, ...values) => _native && _native.withoutFn ? parse(_native.withoutFn(stringify(arr), stringify(values))) : arr.filter(x => !values.includes(x));
-r.intersection = (arr, ...arrays) => _native && _native.intersectionFn ? parse(_native.intersectionFn(stringify(arr), stringify([arr, ...arrays]))) : arr.filter(x => arrays.every(a => a.includes(x)));
-r.xor = (arr, ...arrays) => _native && _native.xorFn ? parse(_native.xorFn(stringify(arr), stringify([arr, ...arrays]))) : [arr, ...arrays].flat().filter(x => { const c=[arr,...arrays].flat().filter(v=>v===x).length; return c===1; });
+r.intersection = (arr, ...arrays) => _native && _native.intersectionFn ? parse(_native.intersectionFn(stringify(arr), stringify(arrays))) : arr.filter(x => arrays.every(a => a.includes(x)));
+r.xor = (arr, ...arrays) => _native && _native.xorFn ? parse(_native.xorFn(stringify(arr), stringify(arrays))) : [arr, ...arrays].flat().filter(x => { const c=[arr,...arrays].flat().filter(v=>v===x).length; return c===1; });
 
 r.sortedIndex = (arr, val) => _native && _native.sortedIndexFn ? _native.sortedIndexFn(stringify(arr), stringify(val)) : (() => { const i = arr.findIndex(x => x >= val); return i === -1 ? arr.length : i; })();
 r.sortedLastIndex = (arr, val) => _native && _native.sortedLastIndexFn ? _native.sortedLastIndexFn(stringify(arr), stringify(val)) : (() => { const i = arr.findLastIndex(x => x > val); return i === -1 ? arr.length : i; })();

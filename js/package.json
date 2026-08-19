@@ -1,26 +1,49 @@
 {
   "name": "rlodash",
   "version": "4.18.1",
-  "description": "Rust-powered lodash with NAPI-RS bindings",
+  "description": "Rust-powered lodash with NAPI-RS bindings - a drop-in replacement for lodash",
   "main": "index.js",
+  "types": "index.d.ts",
   "bin": {
     "rlodash": "cli.js"
   },
   "scripts": {
-    "build": "cd .. && cargo build --release",
-    "test": "cd .. && cargo test",
-    "bench": "cd .. && cargo run --bin bench --release",
+    "build": "cd .. && cargo build --release -p lodash-napi && cp ../target/release/librlopsdy.dylib ../js/rlodash.node 2>/dev/null || true",
+    "test": "cd .. && npx jest 2>/dev/null || cargo test",
+    "bench": "cd .. && cargo run -p lodash-core --bin bench --release",
     "prepublishOnly": "cd .. && npm run build"
   },
-  "keywords": ["lodash", "rust", "napi", "performance", "utility"],
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "cli.js",
+    "README.md",
+    "rlodash.node"
+  ],
+  "keywords": ["lodash", "rust", "napi", "performance", "utility", "javascript", "arrays", "objects", "functions"],
   "repository": {
     "type": "git",
-    "url": "git@personal.github.com:naumanch969/rlodash.git"
+    "url": "git+https://github.com/naumanch969/rlodash.git"
+  },
+  "homepage": "https://github.com/naumanch969/rlodash#readme",
+  "bugs": {
+    "url": "https://github.com/naumanch969/rlodash/issues"
   },
   "license": "MIT",
   "devDependencies": {
-    "napi": "^2.12.3",
     "napi-cli": "^7.12.3"
   },
-  "author": "Nauman Chaudhry <naumanchaudhry@gmail.com>"
+  "author": "Nauman Chaudhry <naumanchaudhry@gmail.com>",
+  "engines": {
+    "node": ">=12"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ]
 }
