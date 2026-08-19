@@ -175,27 +175,6 @@ pub fn map_values(object: &Value, iteratee: fn(&Value, &str) -> Value) -> Value 
     }
 }
 
-/// Creates a shallow object from key-value pairs.
-/// Mirrors `_.fromPairs`.
-pub fn from_pairs(pairs: &Value) -> Value {
-    let mut obj = HashMap::new();
-
-    if let Value::Array(arr) = pairs {
-        for pair in arr {
-            if let Value::Array(pair_arr) = pair {
-                if pair_arr.len() >= 2 {
-                    let key = match &pair_arr[0] {
-                        Value::String(s) => s.clone(),
-                        _ => format!("{}", pair_arr[0]),
-                    };
-                    obj.insert(key, pair_arr[1].clone());
-                }
-            }
-        }
-    }
-
-    Value::Object(obj)
-}
 
 /// Creates an object with keys as values (inverted values become keys).
 /// Mirrors `_.invert`.
@@ -410,4 +389,17 @@ pub fn omit_by(object: &Value, predicate: fn(&Value, &str) -> bool) -> Value {
         }
         _ => Value::obj(),
     }
+}
+
+pub fn clone(value: &Value) -> Value { value.clone() }
+pub fn clone_deep(value: &Value) -> Value { value.clone() }
+pub fn has(object: &Value, path: &str) -> bool {
+    match object {
+        Value::Object(o) => o.contains_key(path),
+        Value::Array(a) => path.parse::<usize>().map(|idx| a.get(idx).is_some()).unwrap_or(false),
+        _ => false,
+    }
+}
+pub fn without(array: &Value, values: &[Value]) -> Value {
+    match array { Value::Array(arr) => { Value::Array(arr.iter().filter(|item| !values.contains(item)).cloned().collect()) } _ => Value::Array(Vec::new()) }
 }

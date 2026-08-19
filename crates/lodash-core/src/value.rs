@@ -5,6 +5,7 @@
  * Used as the foundation for all lodash operations.
  */
 use std::collections::HashMap;
+use serde::Serialize;
 use std::fmt;
 
 /// The unique sentinel value used to represent "undefined" hash entries.
@@ -87,7 +88,7 @@ pub const HOT_SPAN: u64 = 16; // milliseconds
 
 /// The `Value` enum is the canonical representation of any JavaScript value
 /// that flows through lodash. It mirrors JS semantics as closely as possible.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub enum Value {
     /// JS `undefined`
     Undefined,
